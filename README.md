@@ -77,3 +77,9 @@ python -m pytest -q
 ## License
 
 BudgetStream is available under the [MIT License](LICENSE).
+
+## command-center panel
+
+The budget panel shows the current month's budget, spending, balance, and daily
+allowance from the dashboard service. It respects `WALLET_DB_PATH` and opens
+the existing database read-only, without creating directories or seeding categories.
