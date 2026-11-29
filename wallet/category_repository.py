@@ -47,6 +47,20 @@ class CategoryRepository:
 
         return self._row_to_dict(row) if row else None
 
+    def update_by_id(self, category_id: int, name: str, kind: str) -> dict[str, Any] | None:
+        with database_session(self.db_path) as connection:
+            updated = connection.execute(
+                "UPDATE categories SET name = ?, kind = ? WHERE id = ?",
+                (name.strip(), kind, category_id),
+            )
+            if updated.rowcount != 1:
+                return None
+            row = connection.execute(
+                "SELECT id, name, kind, is_default, created_at FROM categories WHERE id = ?",
+                (category_id,),
+            ).fetchone()
+            return self._row_to_dict(row) if row else None
+
     def delete_category(self, category_id: int) -> None:
         with database_session(self.db_path) as connection:
             deleted = connection.execute("DELETE FROM categories WHERE id = ?", (category_id,))

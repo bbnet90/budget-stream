@@ -12,6 +12,7 @@ BudgetStream is a personal finance and budgeting CLI built with Python, Typer, R
 - Daily available money calculation
 - Budget and category reports
 - Recurring transaction definitions and manual application
+- Keyboard-driven interactive terminal mode with record editing
 
 ## Requirements
 
@@ -27,11 +28,19 @@ python -m pip install .
 
 ## Usage
 
-Run the CLI without arguments to open the dashboard.
+Run the CLI without arguments in a terminal to open the interactive menu. In the
+menu, use the arrow keys to navigate, Enter to open or choose an item, Esc to
+go back, and `q` to quit. Expenses and income show all recorded history.
+Without an interactive terminal, the same command prints the static dashboard.
 
 ```bash
 wallet
 ```
+
+The interactive menu includes expenses, income, categories, the current
+month's budget, recurring transactions, and a read-only report. Open a record
+to edit its fields or delete it; text values are entered at normal terminal
+prompts.
 
 Common examples include the following commands.
 

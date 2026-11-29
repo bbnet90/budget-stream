@@ -4,7 +4,6 @@ from typing import Any
 from .config import get_db_path
 from .db import database_session
 
-
 EXPENSE_SELECT = """
     SELECT e.*, c.name AS category_name
     FROM expenses e JOIN categories c ON c.id = e.category_id
@@ -50,6 +49,11 @@ class ExpenseRepository:
             row = connection.execute(EXPENSE_SELECT + " WHERE e.id = ?", (expense_id,)).fetchone()
             return dict(row) if row is not None else None
 
+    def list_all(self) -> list[dict[str, Any]]:
+        with database_session(self.db_path) as connection:
+            rows = connection.execute(EXPENSE_SELECT + " ORDER BY e.expense_date DESC, e.id DESC")
+            return [dict(row) for row in rows]
+
     def list_by_month(self, month: str) -> list[dict[str, Any]]:
         with database_session(self.db_path) as connection:
             rows = connection.execute(
@@ -57,6 +61,30 @@ class ExpenseRepository:
                 (month,),
             )
             return [dict(row) for row in rows]
+
+    def update_by_id(
+        self,
+        expense_id: int,
+        category_id: int,
+        amount: float,
+        description: str | None,
+        expense_date: str,
+        is_required: int,
+    ) -> dict[str, Any] | None:
+        with database_session(self.db_path) as connection:
+            updated = connection.execute(
+                """
+                UPDATE expenses
+                SET category_id = ?, amount = ?, description = ?, expense_date = ?,
+                    is_required = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                (category_id, amount, description, expense_date, is_required, expense_id),
+            )
+            if updated.rowcount != 1:
+                return None
+            row = connection.execute(EXPENSE_SELECT + " WHERE e.id = ?", (expense_id,)).fetchone()
+            return dict(row) if row is not None else None
 
     def delete_by_id(self, expense_id: int) -> bool:
         with database_session(self.db_path) as connection:

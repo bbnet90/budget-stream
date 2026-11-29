@@ -9,13 +9,13 @@ class BudgetService:
         self.repository = repository or BudgetRepository()
 
     @staticmethod
-    def validate_amount(amount: float) -> float:
+    def validate_amount(amount: float | str) -> float:
         return positive_amount(amount, "Budget")
 
     def get_current_budget(self) -> dict | None:
         return self.repository.get_by_month(current_month_key())
 
-    def set_budget(self, amount: float, month: str | None = None) -> dict:
+    def set_budget(self, amount: float | str, month: str | None = None) -> dict:
         validated_amount = self.validate_amount(amount)
         target_month = current_month_key() if month is None else month_start(month).isoformat()[:7]
         return self.repository.set_budget(target_month, validated_amount)

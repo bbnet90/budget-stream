@@ -113,11 +113,15 @@ def initialize_database() -> Path:
         if "default_kind" in columns and "kind" not in columns:
             connection.execute("ALTER TABLE categories RENAME COLUMN default_kind TO kind")
 
-        connection.executemany(
-            """INSERT INTO categories (name, kind, is_default)
-               SELECT :name, :kind, 1
-               WHERE NOT EXISTS (SELECT 1 FROM categories WHERE name = :name)""",
-            ({"name": name, "kind": kind} for name, kind in DEFAULT_CATEGORIES),
-        )
+        has_default_categories = connection.execute(
+            "SELECT 1 FROM categories WHERE is_default = 1 LIMIT 1"
+        ).fetchone()
+        if not has_default_categories:
+            connection.executemany(
+                """INSERT INTO categories (name, kind, is_default)
+                   SELECT :name, :kind, 1
+                   WHERE NOT EXISTS (SELECT 1 FROM categories WHERE name = :name)""",
+                ({"name": name, "kind": kind} for name, kind in DEFAULT_CATEGORIES),
+            )
 
     return db_path

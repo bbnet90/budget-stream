@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+import sys
 from contextlib import contextmanager
 from typing import Optional
 
@@ -58,7 +59,13 @@ def main(
     ),
 ):
     if ctx.invoked_subcommand is None:
-        render_dashboard()
+        if sys.stdin.isatty() and sys.stdout.isatty():
+            from .interactive import run_interactive
+
+            with command_database():
+                run_interactive()
+        else:
+            render_dashboard()
 
 
 @app.command("dashboard", help="Show the current monthly dashboard summary.")

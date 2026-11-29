@@ -30,7 +30,28 @@ class IncomeRepository:
             )
             return [dict(row) for row in rows]
 
+    def list_all(self) -> list[dict[str, Any]]:
+        with database_session(self.db_path) as connection:
+            rows = connection.execute("SELECT * FROM income ORDER BY created_at DESC, id DESC")
+            return [dict(row) for row in rows]
+
     def get_by_id(self, income_id: int) -> dict[str, Any] | None:
         with database_session(self.db_path) as connection:
             row = connection.execute("SELECT * FROM income WHERE id = ?", (income_id,)).fetchone()
             return dict(row) if row is not None else None
+
+    def update_by_id(self, income_id: int, source_name: str, amount: float) -> dict[str, Any] | None:
+        with database_session(self.db_path) as connection:
+            updated = connection.execute(
+                "UPDATE income SET source_name = ?, amount = ? WHERE id = ?",
+                (source_name, amount, income_id),
+            )
+            if updated.rowcount != 1:
+                return None
+            row = connection.execute("SELECT * FROM income WHERE id = ?", (income_id,)).fetchone()
+            return dict(row) if row is not None else None
+
+    def delete_by_id(self, income_id: int) -> bool:
+        with database_session(self.db_path) as connection:
+            deleted = connection.execute("DELETE FROM income WHERE id = ?", (income_id,))
+            return deleted.rowcount == 1
