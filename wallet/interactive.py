@@ -419,6 +419,7 @@ class InteractiveApp:
                 if index < 0:
                     self._notify("The selected record was deleted or is no longer available.")
                     selected_key = None
+                    index = 0
             else:
                 index = 0
             self._draw(title, [*summary, *(choice.label for choice in choices)], index, summary_count=len(summary))
@@ -870,13 +871,27 @@ class InteractiveApp:
         self.console.print(Text("BUDGETSTREAM", style="bold green"))
         self.console.print(Text(title, style="bold cyan"))
         self.console.print(Text("─" * max(24, min(72, len(title) + 24)), style="dim"))
-        for index, line in enumerate(lines):
-            if selectable and index >= summary_count:
-                row_index = index - summary_count
+        if selectable:
+            summary = lines[:summary_count]
+            rows = lines[summary_count:]
+            for line in summary:
+                self.console.print(line)
+            capacity = max(3, self.console.size.height - 5 - len(summary) - (1 if self.notice else 0))
+            start, end = 0, len(rows)
+            if len(rows) > capacity:
+                capacity = max(1, capacity - 2)
+                anchor = max(selected_index, 0)
+                start = min(max(anchor - capacity // 2, 0), len(rows) - capacity)
+                end = start + capacity
+                self.console.print(Text(f"  ↑ {start} more" if start else "", style="dim"))
+            for row_index in range(start, end):
                 marker = "❯ " if row_index == selected_index else "  "
                 style = "bold yellow" if row_index == selected_index else ""
-                self.console.print(Text(marker + line, style=style))
-            else:
+                self.console.print(Text(marker + rows[row_index], style=style))
+            if end < len(rows):
+                self.console.print(Text(f"  ↓ {len(rows) - end} more", style="dim"))
+        else:
+            for line in lines:
                 self.console.print(line)
         if self.notice:
             self.console.print(Text(f"Notice: {self.notice}", style="yellow"))
