@@ -277,3 +277,50 @@ def test_tty_root_invocation_initializes_once_and_enters_interactive(monkeypatch
 
     assert initialized == [True]
     assert entered == [True]
+
+
+def test_long_list_is_windowed_to_terminal_height_and_keeps_selection_visible(monkeypatch, tmp_path):
+    db_path = tmp_path / "wallet.db"
+    monkeypatch.setenv("WALLET_DB_PATH", str(db_path))
+    initialize_database()
+    expenses = ExpenseService()
+    for number in range(60):
+        expenses.add_expense(1 + number, "Food", f"entry {number}", "2026-01-01")
+    output = StringIO()
+    keys = iter(["enter", *(["down"] * 30), "escape", "escape", "q"])
+    app = InteractiveApp(
+        key_reader=lambda: next(keys, None),
+        input_fn=lambda _prompt: "",
+        console=Console(file=output, force_terminal=False, width=100, height=14),
+    )
+
+    app.run()
+
+    screens = output.getvalue().split("BUDGETSTREAM\n")
+    expense_screens = [screen for screen in screens if screen.startswith("Expenses\n")]
+    assert expense_screens
+    for screen in expense_screens:
+        assert len(screen.splitlines()) <= 14
+    assert any("more" in screen and "❯" in screen for screen in expense_screens)
+
+
+def test_selection_lost_to_external_delete_falls_back_to_first_row(monkeypatch, tmp_path):
+    app, output, _ = _app(monkeypatch, tmp_path, [])
+    expense = ExpenseService().add_expense(25, "Food")
+    keys = iter(["enter", "enter", "escape", "q"])
+    reads = 0
+
+    def read_key():
+        nonlocal reads
+        reads += 1
+        if reads == 2:
+            ExpenseService().delete_expense(expense["id"])
+        return next(keys, None)
+
+    app.key_reader = read_key
+    app.run()
+
+    rendered = output.getvalue()
+    assert "deleted or is no longer available" in rendered
+    # the row after the notice is highlighted, so Enter cannot silently pick the last row
+    assert "❯ + Add Expense" in rendered
