@@ -71,3 +71,9 @@ def test_entry_point():
     env = dict(os.environ, PYTHONPATH=str(root / "."))
     subprocess.run([sys.executable, "-c", "import sys; import wallet.panel; "
                     "assert 'command_center' not in sys.modules"], env=env, check=True)
+
+
+def test_panel_opens_interactive_mode_with_the_running_interpreter(tmp_path, monkeypatch):
+    monkeypatch.setenv("WALLET_DB_PATH", str(tmp_path / "missing.db"))
+
+    assert panel(TODAY)["open"] == [sys.executable, "-m", "wallet"]

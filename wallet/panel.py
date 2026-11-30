@@ -1,5 +1,6 @@
 from datetime import date
 import sqlite3
+import sys
 
 from .dashboard_repository import DashboardRepository
 from .dashboard_service import DashboardService
@@ -7,6 +8,11 @@ from .dashboard_service import DashboardService
 
 def format_amount(value: float) -> str:
     return f"{value:,.2f}".translate(str.maketrans(",.", ".,"))
+
+
+def _open_command() -> list[str]:
+    """Open the interactive mode with this interpreter, so no PATH entry is needed."""
+    return [sys.executable, "-m", "wallet"] if sys.executable else []
 
 
 def panel(today: date | None = None) -> dict:
@@ -35,4 +41,7 @@ def panel(today: date | None = None) -> dict:
         if str(exc) not in {f"no such table: {name}" for name in ("budgets", "expenses", "categories", "income")}:
             raise
         lines = missing
-    return {"title": "Bütçe", "lines": [s if len(s) <= 44 else s[:43] + "…" for s in lines]}
+    result = {"title": "Bütçe", "lines": [s if len(s) <= 44 else s[:43] + "…" for s in lines]}
+    if command := _open_command():
+        result["open"] = command
+    return result
