@@ -43,6 +43,21 @@ class CategoryService:
                 raise ValueError(f'Category "{cleaned_name}" already exists.') from exc
             raise
 
+    def update_category(self, category_id: int, name: str, kind: str) -> dict:
+        if self.repository.get_category_by_id(category_id) is None:
+            raise ValueError(f"Category with id {category_id} does not exist.")
+        cleaned_name = self.normalize_name(name)
+        cleaned_kind = self.normalize_kind(kind)
+        try:
+            updated = self.repository.update_by_id(category_id, cleaned_name, cleaned_kind)
+        except sqlite3.IntegrityError as exc:
+            if exc.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_UNIQUE:
+                raise ValueError(f'Category "{cleaned_name}" already exists.') from exc
+            raise
+        if updated is None:
+            raise ValueError(f"Category with id {category_id} does not exist.")
+        return updated
+
     def delete_category(self, name: str) -> bool:
         cleaned_name = self.normalize_name(name)
         category = self.repository.get_category_by_name(cleaned_name)

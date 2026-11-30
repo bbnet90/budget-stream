@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import date
 import sqlite3
+from datetime import date
 
 from .category_repository import CategoryRepository
 from .expense_repository import ExpenseRepository
@@ -18,7 +18,7 @@ class ExpenseService:
         self.category_repository = category_repository or CategoryRepository(self.repository.db_path)
 
     @staticmethod
-    def validate_amount(amount: float) -> float:
+    def validate_amount(amount: float | str) -> float:
         return positive_amount(amount, "Expense")
 
     @staticmethod
@@ -42,7 +42,7 @@ class ExpenseService:
 
     def add_expense(
         self,
-        amount: float,
+        amount: float | str,
         category_name: str,
         description: str | None = None,
         expense_date: str | None = None,
@@ -73,8 +73,45 @@ class ExpenseService:
                 raise ValueError(f'Category "{category_name}" does not exist.') from exc
             raise
 
+    def list_expenses(self) -> list[dict]:
+        return self.repository.list_all()
+
     def list_current_month_expenses(self) -> list[dict]:
         return self.repository.list_by_month(current_month_key())
+
+    def update_expense(
+        self,
+        expense_id: int,
+        amount: float | str,
+        category_name: str,
+        description: str | None = None,
+        expense_date: str | None = None,
+        is_required: bool | None = None,
+    ) -> dict:
+        existing = self.repository.get_by_id(expense_id)
+        if existing is None:
+            raise ValueError(f"Expense with id {expense_id} does not exist.")
+
+        validated_amount = self.validate_amount(amount)
+        category = self.get_category(category_name)
+        cleaned_description = self.normalize_description(description)
+        try:
+            day = date.fromisoformat(expense_date) if expense_date is not None else date.fromisoformat(existing["expense_date"])
+        except ValueError as exc:
+            raise ValueError("Expense date must be a valid calendar date (YYYY-MM-DD).") from exc
+
+        required = existing["is_required"] if is_required is None else int(bool(is_required))
+        updated = self.repository.update_by_id(
+            expense_id,
+            category["id"],
+            validated_amount,
+            cleaned_description,
+            day.isoformat(),
+            required,
+        )
+        if updated is None:
+            raise ValueError(f"Expense with id {expense_id} does not exist.")
+        return updated
 
     def delete_expense(self, expense_id: int) -> bool:
         if not self.repository.delete_by_id(expense_id):

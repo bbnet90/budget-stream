@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from calendar import monthrange
 from datetime import date, datetime
+from typing import Any
 
 from wallet.db import database_session
 from wallet.expense_service import ExpenseService
@@ -34,7 +35,7 @@ class RecurringService:
     def add_recurring(
         self,
         type_: str,
-        amount: float,
+        amount: float | str,
         frequency: str = "monthly",
         next_run_date: str | date | None = None,
         source_name: str | None = None,
@@ -77,6 +78,53 @@ class RecurringService:
     def get_recurring_by_id(self, recurring_id: int):
         return self.repository.get_by_id(recurring_id)
 
+    def update_recurring(
+        self,
+        recurring_id: int,
+        type_: str,
+        amount: float | str,
+        next_run_date: str | date,
+        source_name: str | None,
+        category_name: str | None,
+        description: str | None,
+        frequency: str = "monthly",
+    ):
+        existing = self.repository.get_by_id(recurring_id)
+        if existing is None:
+            raise ValueError(f"Recurring transaction with id {recurring_id} does not exist.")
+
+        recurring_type = str(type_).lower().strip()
+        if recurring_type not in {"income", "expense"}:
+            raise ValueError("Recurring type must be income or expense.")
+        validated_amount = positive_amount(amount, "Recurring")
+        if str(frequency).lower() != "monthly":
+            raise ValueError("Only monthly recurring transactions are supported.")
+        parsed_date = self._parse_date(next_run_date)
+        if recurring_type == "income":
+            cleaned_source = IncomeService.validate_source(source_name or "")
+            category_id = None
+            cleaned_description = None
+        else:
+            if not category_name:
+                raise ValueError("Expense recurring entries require a category_name.")
+            category_id = ExpenseService().get_category(category_name)["id"]
+            cleaned_source = None
+            cleaned_description = ExpenseService.normalize_description(description)
+
+        updated = self.repository.update_by_id(
+            recurring_id,
+            recurring_type,
+            cleaned_source,
+            category_id,
+            validated_amount,
+            cleaned_description,
+            "monthly",
+            parsed_date.isoformat(),
+        )
+        if updated is None:
+            raise ValueError(f"Recurring transaction with id {recurring_id} does not exist.")
+        return updated
+
     def _set_active(self, recurring_id: int, is_active: int):
         entry = self.repository.update_status(recurring_id, is_active)
         if entry is None:
@@ -95,7 +143,7 @@ class RecurringService:
 
     def apply_due_recurring(self, today: date | None = None):
         reference_day = today or date.today()
-        results = []
+        results: list[dict[str, Any]] = []
         with database_session() as conn:
             # Acquire the writer lock before reading schedules so concurrent applies see committed dates.
             conn.execute("BEGIN IMMEDIATE")

@@ -6,7 +6,6 @@ from wallet.db import database_session
 from wallet.expense_repository import insert_expense
 from wallet.income_repository import insert_income
 
-
 _SELECT_RECURRING = """
     SELECT rt.*, c.name AS category_name
     FROM recurring_transactions rt
@@ -107,11 +106,36 @@ class RecurringRepository:
 
     def update_status(self, recurring_id: int, is_active: int) -> dict[str, Any] | None:
         with database_session() as conn:
-            conn.execute(
+            updated = conn.execute(
                 "UPDATE recurring_transactions SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                 (is_active, recurring_id),
             )
+            if updated.rowcount != 1:
+                return None
             return self._get_by_id(conn, recurring_id)
+
+    def update_by_id(
+        self,
+        recurring_id: int,
+        type_: str,
+        source_name: str | None,
+        category_id: int | None,
+        amount: float,
+        description: str | None,
+        frequency: str,
+        next_run_date: str,
+    ) -> dict[str, Any] | None:
+        with database_session() as conn:
+            updated = conn.execute(
+                """
+                UPDATE recurring_transactions
+                SET type = ?, source_name = ?, category_id = ?, amount = ?, description = ?,
+                    frequency = ?, next_run_date = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                (type_, source_name, category_id, amount, description, frequency, next_run_date, recurring_id),
+            )
+            return self._get_by_id(conn, recurring_id) if updated.rowcount == 1 else None
 
     def delete_by_id(self, recurring_id: int) -> bool:
         with database_session() as conn:

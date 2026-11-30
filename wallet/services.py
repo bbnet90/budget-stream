@@ -3,10 +3,8 @@ from __future__ import annotations
 from datetime import date
 from math import isfinite
 
-from .repositories import get_budget_for_month
 
-
-def positive_amount(amount: float, label: str) -> float:
+def positive_amount(amount: float | str, label: str) -> float:
     value = float(amount)
     if not isfinite(value) or value <= 0:
         raise ValueError(f"{label} amount must be finite and greater than 0.")
