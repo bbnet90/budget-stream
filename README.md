@@ -68,6 +68,8 @@ wallet recurring apply
 
 BudgetStream stores data in a local SQLite database. By default, it creates a database in your home directory under `.wallet/wallet.db` unless `WALLET_DB_PATH` is set.
 
+The CLI commands and the interactive menu create the database and default categories on first use. This is intentional.
+
 ## Testing
 
 Install the development extra and run the test suite from the checkout:
@@ -80,8 +82,8 @@ python -m pytest -q
 ## Project structure
 
 - `wallet/` — CLI, services, repositories, and database bootstrapping
-- `tests/` — automated validation for dashboard, reports, expenses, budgets, income, and recurring transactions
-- `pyproject.toml` — project metadata and packaging configuration
+- `tests/` — automated validation for dashboard, reports, expenses, budgets, income, recurring transactions, the interactive mode, and the command-center panel
+- `pyproject.toml` — project metadata, packaging configuration, and the `command_center.panels` entry point
 
 ## License
 
@@ -89,6 +91,17 @@ BudgetStream is available under the [MIT License](LICENSE).
 
 ## command-center panel
 
-The budget panel shows the current month's budget, spending, balance, and daily
-allowance from the dashboard service. It respects `WALLET_DB_PATH` and opens
-the existing database read-only, without creating directories or seeding categories.
+The budget panel is registered as the `budget` entry point in the
+`command_center.panels` group. It shows the current month's budget, spending,
+remaining balance, and daily allowance from the dashboard service.
+
+- The panel respects `WALLET_DB_PATH`.
+- It opens the existing database read-only. It never creates directories,
+  database files, tables, or default categories.
+- If no database exists yet, or the database has not been initialized, it shows
+  a short setup hint instead.
+
+Pressing Enter on the panel opens the interactive menu with the same Python
+interpreter that runs command-center (`python -m wallet`). This works without
+`wallet` being on PATH. Unlike the panel, the interactive menu initializes the
+database and default categories on first run, as described under Data storage.
