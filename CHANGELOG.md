@@ -6,6 +6,7 @@
 - Added `python -m wallet` so the interactive mode runs without `wallet` on PATH.
 - Added a read-only monthly budget panel for command-center (`budget` entry point). Enter on the panel opens the interactive mode.
 - Added tests for the interactive mode and the panel.
+- Added a GitHub Actions workflow that runs the test suite on every push and pull request.
 
 ## 0.1.0
 
