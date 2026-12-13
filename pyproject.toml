@@ -28,3 +28,6 @@ pythonpath = ["."]
 
 [project.entry-points."command_center.panels"]
 budget = "wallet.panel:panel"
+
+[project.entry-points."command_center.lists"]
+budget = "wallet.panel:items"
