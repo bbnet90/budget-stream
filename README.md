@@ -101,6 +101,11 @@ remaining balance, and daily allowance from the dashboard service.
 - If no database exists yet, or the database has not been initialized, it shows
   a short setup hint instead.
 
+The same `budget` module also registers a list in the `command_center.lists`
+group (`wallet.panel:items`): this month's expenses, newest first, one per line
+with the amount on the right (at most 50). It is read-only in the same way and
+is empty when no database exists yet.
+
 Pressing Enter on the panel opens the interactive menu with the same Python
 interpreter that runs command-center (`python -m wallet`). This works without
 `wallet` being on PATH. Unlike the panel, the interactive menu initializes the

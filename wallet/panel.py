@@ -4,6 +4,11 @@ import sys
 
 from .dashboard_repository import DashboardRepository
 from .dashboard_service import DashboardService
+from .services import current_month_key
+
+
+MISSING_TABLES = {f"no such table: {name}" for name in ("budgets", "expenses", "categories", "income")}
+LIST_LIMIT = 50
 
 
 def format_amount(value: float) -> str:
@@ -38,10 +43,32 @@ def panel(today: date | None = None) -> dict:
     except FileNotFoundError:
         lines = missing
     except sqlite3.OperationalError as exc:
-        if str(exc) not in {f"no such table: {name}" for name in ("budgets", "expenses", "categories", "income")}:
+        if str(exc) not in MISSING_TABLES:
             raise
         lines = missing
     result = {"title": "Bütçe", "lines": [s if len(s) <= 44 else s[:43] + "…" for s in lines]}
     if command := _open_command():
         result["open"] = command
     return result
+
+
+def items(today: date | None = None) -> dict:
+    """List provider (`command_center.lists`): this month's expenses, newest first.
+
+    Read-only like the panel. A missing or uninitialized database gives an empty list.
+    """
+    repo = DashboardRepository(read_only=True)
+    try:
+        expenses = repo.get_recent_expenses_for_month(current_month_key(today), limit=LIST_LIMIT)
+    except FileNotFoundError:
+        expenses = []
+    except sqlite3.OperationalError as exc:
+        if str(exc) not in MISSING_TABLES:
+            raise
+        expenses = []
+    rows = []
+    for expense in expenses:
+        label = " ".join(str(expense["description"] or expense["category"]).split()) or "?"
+        day = f"{expense['date'][8:10]}.{expense['date'][5:7]}"
+        rows.append({"text": f"{day} {label}", "value": format_amount(expense["amount"])})
+    return {"rows": rows}
