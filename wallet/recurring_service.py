@@ -27,10 +27,11 @@ class RecurringService:
             raise ValueError("next_run_date must be a valid ISO date (YYYY-MM-DD).") from exc
 
     @staticmethod
-    def _next_month(value: date) -> date:
+    def _next_month(value: date, day: int) -> date:
+        """Next month on the chosen day, or on the month's last day if it is shorter."""
         year = value.year + value.month // 12
         month = value.month % 12 + 1
-        return date(year, month, min(value.day, monthrange(year, month)[1]))
+        return date(year, month, min(day, monthrange(year, month)[1]))
 
     def add_recurring(
         self,
@@ -70,6 +71,7 @@ class RecurringService:
             description=description,
             frequency="monthly",
             next_run_date=parsed_date.isoformat(),
+            day_of_month=parsed_date.day,
         )
 
     def list_recurring(self):
@@ -111,6 +113,11 @@ class RecurringService:
             cleaned_source = None
             cleaned_description = ExpenseService.normalize_description(description)
 
+        # Editing another field must not turn a shortened date (28 Feb) into the chosen day.
+        day_of_month = parsed_date.day
+        if parsed_date.isoformat() == existing["next_run_date"]:
+            day_of_month = existing["day_of_month"] or day_of_month
+
         updated = self.repository.update_by_id(
             recurring_id,
             recurring_type,
@@ -120,6 +127,7 @@ class RecurringService:
             cleaned_description,
             "monthly",
             parsed_date.isoformat(),
+            day_of_month,
         )
         if updated is None:
             raise ValueError(f"Recurring transaction with id {recurring_id} does not exist.")
@@ -149,10 +157,11 @@ class RecurringService:
             conn.execute("BEGIN IMMEDIATE")
             for recurring in self.repository.get_active_due(reference_day.isoformat(), conn):
                 due = self._parse_date(recurring["next_run_date"])
+                day = recurring["day_of_month"] or due.day
                 due_dates = []
                 while due <= reference_day:
                     due_dates.append(due.isoformat())
-                    due = self._next_month(due)
+                    due = self._next_month(due, day)
                 created_entries = self.repository.apply_occurrences(recurring, due_dates, due.isoformat(), conn)
                 results.extend(
                     {

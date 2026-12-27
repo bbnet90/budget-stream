@@ -57,7 +57,7 @@ def test_concurrent_catch_up_posts_once(ledger):
         assert sorted(pool.map(apply, range(4))) == [0, 0, 0, 3]
     with database_session() as db:
         assert [r[0] for r in db.execute("SELECT expense_date FROM expenses ORDER BY id")] == [
-            "2024-01-31", "2024-02-29", "2024-03-29"
+            "2024-01-31", "2024-02-29", "2024-03-31"
         ]
 
 
