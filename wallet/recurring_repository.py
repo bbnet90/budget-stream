@@ -29,16 +29,21 @@ class RecurringRepository:
         description: str | None,
         frequency: str,
         next_run_date: str,
+        day_of_month: int,
         is_active: int = 1,
     ) -> dict[str, Any]:
         with database_session() as conn:
             cursor = conn.execute(
                 """
                 INSERT INTO recurring_transactions (
-                    type, source_name, category_id, amount, description, frequency, next_run_date, is_active
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    type, source_name, category_id, amount, description, frequency, next_run_date,
+                    day_of_month, is_active
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (type_, source_name, category_id, amount, description, frequency, next_run_date, is_active),
+                (
+                    type_, source_name, category_id, amount, description, frequency, next_run_date,
+                    day_of_month, is_active,
+                ),
             )
             created = self._get_by_id(conn, cursor.lastrowid)
             if created is None:
@@ -124,16 +129,22 @@ class RecurringRepository:
         description: str | None,
         frequency: str,
         next_run_date: str,
+        day_of_month: int | None = None,
     ) -> dict[str, Any] | None:
+        if day_of_month is None:
+            day_of_month = int(next_run_date[8:10])
         with database_session() as conn:
             updated = conn.execute(
                 """
                 UPDATE recurring_transactions
                 SET type = ?, source_name = ?, category_id = ?, amount = ?, description = ?,
-                    frequency = ?, next_run_date = ?, updated_at = CURRENT_TIMESTAMP
+                    frequency = ?, next_run_date = ?, day_of_month = ?, updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
                 """,
-                (type_, source_name, category_id, amount, description, frequency, next_run_date, recurring_id),
+                (
+                    type_, source_name, category_id, amount, description, frequency, next_run_date,
+                    day_of_month, recurring_id,
+                ),
             )
             return self._get_by_id(conn, recurring_id) if updated.rowcount == 1 else None
 

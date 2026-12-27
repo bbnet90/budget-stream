@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS recurring_transactions (
     description TEXT,
     frequency TEXT NOT NULL CHECK(frequency = 'monthly'),
     next_run_date TEXT NOT NULL,
+    day_of_month INTEGER CHECK(day_of_month BETWEEN 1 AND 31),
     is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0, 1)),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -112,6 +113,16 @@ def initialize_database() -> Path:
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(categories)")}
         if "default_kind" in columns and "kind" not in columns:
             connection.execute("ALTER TABLE categories RENAME COLUMN default_kind TO kind")
+
+        recurring_columns = {row["name"] for row in connection.execute("PRAGMA table_info(recurring_transactions)")}
+        if "day_of_month" not in recurring_columns:
+            connection.execute(
+                "ALTER TABLE recurring_transactions "
+                "ADD COLUMN day_of_month INTEGER CHECK(day_of_month BETWEEN 1 AND 31)"
+            )
+            connection.execute(
+                "UPDATE recurring_transactions SET day_of_month = CAST(strftime('%d', next_run_date) AS INTEGER)"
+            )
 
         has_default_categories = connection.execute(
             "SELECT 1 FROM categories WHERE is_default = 1 LIMIT 1"

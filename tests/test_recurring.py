@@ -303,7 +303,7 @@ def test_recurring_monthly_catch_up_and_month_end_rollover(tmp_path, monkeypatch
     applied = RecurringService().apply_due_recurring(today=date(2026, 9, 30))
 
     assert len(applied) == 3
-    assert RecurringService().list_recurring()[0]["next_run_date"] == "2026-10-30"
+    assert RecurringService().list_recurring()[0]["next_run_date"] == "2026-10-31"
 
     import sqlite3
 
@@ -346,3 +346,61 @@ def test_recurring_cli_commands_work(tmp_path, monkeypatch):
     apply_result = runner.invoke(app, ["recurring", "apply"])
     assert apply_result.exit_code == 0
     assert "applied" in apply_result.output.lower()
+
+
+def _income(next_run_date):
+    return RecurringService().add_recurring(
+        type_="income", source_name="Salary", amount=100, next_run_date=next_run_date
+    )
+
+
+def test_recurring_day_survives_short_months_between_runs(tmp_path, monkeypatch):
+    monkeypatch.setenv("WALLET_DB_PATH", str(tmp_path / "wallet.db"))
+    initialize_database()
+    _income("2027-01-31")
+
+    applied = []
+    for month in range(1, 13):
+        applied += RecurringService().apply_due_recurring(today=date(2027, month, 28))
+    applied += RecurringService().apply_due_recurring(today=date(2028, 3, 31))
+
+    assert [entry["due_date"] for entry in applied] == [
+        "2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31", "2027-06-30", "2027-07-31",
+        "2027-08-31", "2027-09-30", "2027-10-31", "2027-11-30", "2027-12-31", "2028-01-31", "2028-02-29",
+        "2028-03-31",
+    ]
+
+
+def test_recurring_edit_keeps_day_unless_date_changes(tmp_path, monkeypatch):
+    monkeypatch.setenv("WALLET_DB_PATH", str(tmp_path / "wallet.db"))
+    initialize_database()
+    entry = _income("2027-01-31")
+    service = RecurringService()
+    service.apply_due_recurring(today=date(2027, 1, 31))
+
+    service.update_recurring(entry["id"], "income", 200, "2027-02-28", "Salary", None, None)
+    service.apply_due_recurring(today=date(2027, 2, 28))
+    assert service.get_recurring_by_id(entry["id"])["next_run_date"] == "2027-03-31"
+
+    service.update_recurring(entry["id"], "income", 200, "2027-03-15", "Salary", None, None)
+    service.apply_due_recurring(today=date(2027, 3, 15))
+    assert service.get_recurring_by_id(entry["id"])["next_run_date"] == "2027-04-15"
+
+
+def test_old_database_gets_day_from_next_run_date(tmp_path, monkeypatch):
+    import sqlite3
+    from contextlib import closing
+
+    db_path = tmp_path / "wallet.db"
+    monkeypatch.setenv("WALLET_DB_PATH", str(db_path))
+    initialize_database()
+    entry = _income("2027-01-31")
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("ALTER TABLE recurring_transactions DROP COLUMN day_of_month")
+
+    initialize_database()
+    initialize_database()
+
+    saved = RecurringService().get_recurring_by_id(entry["id"])
+    assert saved["day_of_month"] == 31
+    assert saved["amount"] == 100
