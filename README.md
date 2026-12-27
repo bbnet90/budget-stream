@@ -62,7 +62,7 @@ wallet recurring add --type expense --category Insurance --amount 125.50 --next-
 wallet recurring apply
 ```
 
-`wallet recurring apply` posts each missed monthly occurrence through today. Each occurrence uses its scheduled month. If a month is too short for the scheduled day, the schedule moves to its last day and continues from that day in subsequent months.
+`wallet recurring apply` posts each missed monthly occurrence through today. Each occurrence uses its scheduled month. If a month is too short for the scheduled day, that month's entry is posted on its last day, and later months return to the scheduled day.
 
 ## Data storage
 
