@@ -225,7 +225,7 @@ app.add_typer(budget_app, name="budget")
 
 @budget_app.command("set")
 def budget_set(
-    amount: float = typer.Option(..., "--amount", help="Monthly budget amount."),
+    amount: str = typer.Option(..., "--amount", help="Monthly budget amount."),
 ):
     with command_database():
         budget = BudgetService().set_budget(amount)
@@ -257,7 +257,7 @@ app.add_typer(income_app, name="income")
 @income_app.command("add")
 def income_add(
     source: str = typer.Option(..., "--source", help="Income source name."),
-    amount: float = typer.Option(..., "--amount", help="Income amount."),
+    amount: str = typer.Option(..., "--amount", help="Income amount."),
 ):
     with command_database():
         income = IncomeService().add_income(source, amount)
@@ -293,7 +293,7 @@ app.add_typer(expense_app, name="expense")
 
 @expense_app.command("add")
 def expense_add(
-    amount: float = typer.Option(..., "--amount", help="Expense amount."),
+    amount: str = typer.Option(..., "--amount", help="Expense amount."),
     category: str = typer.Option(..., "--category", help="Existing category name."),
     description: Optional[str] = typer.Option(None, "--description", help="Optional expense description."),
 ):
@@ -355,7 +355,7 @@ def recurring_add(
     type_: str = typer.Option(..., "--type", help="income or expense"),
     source: Optional[str] = typer.Option(None, "--source", help="Income source name."),
     category: Optional[str] = typer.Option(None, "--category", help="Expense category name."),
-    amount: float = typer.Option(..., "--amount", help="Recurring amount."),
+    amount: str = typer.Option(..., "--amount", help="Recurring amount."),
     description: Optional[str] = typer.Option(None, "--description", help="Optional recurring description."),
     frequency: str = typer.Option("monthly", "--frequency", help="Recurring cadence."),
     next_run: str = typer.Option(..., "--next-run", help="Next run date in YYYY-MM-DD format."),

@@ -2,10 +2,18 @@ from __future__ import annotations
 
 from datetime import date
 from math import isfinite
+import re
 
 
 def positive_amount(amount: float | str, label: str) -> float:
-    value = float(amount)
+    text = str(amount).strip()
+    # One comma with 1-2 digits after it is a decimal comma. "1,250" is unclear, so it is refused.
+    if re.fullmatch(r"[+-]?\d+,\d{1,2}", text):
+        text = text.replace(",", ".")
+    try:
+        value = float(text)
+    except ValueError as exc:
+        raise ValueError(f"{label} amount must be a number, for example 12.50 or 12,50.") from exc
     if not isfinite(value) or value <= 0:
         raise ValueError(f"{label} amount must be finite and greater than 0.")
     return value
