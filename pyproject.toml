@@ -7,7 +7,8 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
-  "typer>=0.18.0",
+  # 0.29 and later need pydantic, which has to be compiled on Android (Termux) and fails there.
+  "typer>=0.18.0,<0.29",
   "rich>=13.7.1",
 ]
 
