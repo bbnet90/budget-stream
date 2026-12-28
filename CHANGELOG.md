@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Installing on Android (Termux) no longer fails on `pydantic-core`: typer is kept below 0.29, the first version that needs pydantic.
 - Fixed monthly recurring entries on day 29, 30, or 31 moving to an earlier day for good after a short month. The chosen day is now stored, and existing databases are upgraded on the next run.
 - Amounts can be written with a decimal comma, such as `12,50`. Text that is not a number gets a clear error.
 - Added a keyboard-driven interactive mode with record editing, opened by running `wallet` in a terminal.
